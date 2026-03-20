@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum ConversationStatus {
+  ACTIVE
+  CLOSED
+  ESCALATED
+}
+
+enum LeadStatus {
+  NEW
+  QUALIFIED
+  CONTACTED
+  CLOSED
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+}
+
+enum ToolExecutionStatus {
+  SUCCESS
+  FAILED
+  BLOCKED
+}
+
+enum KnowledgeEntryKind {
+  FAQ
+  BUSINESS
+  POLICY
+  GUIDE
+}
+
+model Tenant {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  name               String
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  sites              Site[]
+  bots               Bot[]
+  knowledgeEntries   KnowledgeEntry[]
+  conversations      Conversation[]
+  leads              Lead[]
+  appointmentRequests AppointmentRequest[]
+  toolExecutionLogs  ToolExecutionLog[]
+}
+
+model Site {
+  id           String   @id @default(cuid())
+  tenantId      String
+  slug         String
+  domain       String?
+  name         String
+  locale       String?  @default("de")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  bots         Bot[]
+
+  @@unique([tenantId, slug])
+}
+
+model Bot {
+  id                    String               @id @default(cuid())
+  tenantId              String?
+  siteId                String?
+  key                   String               @unique
+  name                  String
+  description           String
+  avatarUrl             String?
+  accentColor           String?
+  gradientFrom          String?
+  gradientTo            String?
+  systemPrompt          String
+  responseStyle         String?
+  fallbackMessage       String
+  language              String?              @default("de")
+  suggestionChips       String?
+  allowedTopics         String?
+  forbiddenTopics       String?
+  enabledToolKeys       String?
+  enabledDataSourceKeys String?
+  leadCaptureFields     String?
+  isActive              Boolean              @default(true)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  tenant                Tenant?              @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  site                  Site?                @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  knowledgeLinks        BotKnowledgeEntry[]
+  conversations         Conversation[]
+  leads                 Lead[]
+  appointmentRequests   AppointmentRequest[]
+  toolExecutionLogs     ToolExecutionLog[]
+}
+
+model KnowledgeEntry {
+  id          String               @id @default(cuid())
+  tenantId    String?
+  title       String
+  slug        String               @unique
+  kind        KnowledgeEntryKind   @default(FAQ)
+  summary     String?
+  content     String
+  topics      String?
+  sourceLabel String?
+  isPublished Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  tenant      Tenant?              @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  botLinks    BotKnowledgeEntry[]
+}
+
+model BotKnowledgeEntry {
+  botId            String
+  knowledgeEntryId String
+  createdAt        DateTime       @default(now())
+
+  bot              Bot            @relation(fields: [botId], references: [id], onDelete: Cascade)
+  knowledgeEntry   KnowledgeEntry @relation(fields: [knowledgeEntryId], references: [id], onDelete: Cascade)
+
+  @@id([botId, knowledgeEntryId])
+}
+
+model Conversation {
+  id                 String               @id @default(cuid())
+  tenantId           String?
+  botId              String
+  sessionId          String
+  locale             String?
+  status             ConversationStatus   @default(ACTIVE)
+  metadata           String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  tenant             Tenant?              @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  bot                Bot                  @relation(fields: [botId], references: [id], onDelete: Cascade)
+  messages           Message[]
+  leads              Lead[]
+  appointmentRequests AppointmentRequest[]
+  toolExecutionLogs  ToolExecutionLog[]
+
+  @@unique([botId, sessionId])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  role           MessageRole
+  content        String
+  toolName       String?
+  metadata       String?
+  createdAt      DateTime    @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model Lead {
+  id             String      @id @default(cuid())
+  tenantId       String?
+  botId          String
+  conversationId String?
+  status         LeadStatus  @default(NEW)
+  name           String
+  email          String?
+  phone          String?
+  company        String?
+  message        String?
+  source         String?
+  metadata       String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  tenant         Tenant?     @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  bot            Bot         @relation(fields: [botId], references: [id], onDelete: Cascade)
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+}
+
+model AppointmentRequest {
+  id                String             @id @default(cuid())
+  tenantId          String?
+  botId             String
+  conversationId    String?
+  status            AppointmentStatus  @default(PENDING)
+  name              String
+  email             String?
+  phone             String?
+  preferredDateText String?
+  concern           String
+  notes             String?
+  metadata          String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  tenant            Tenant?            @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  bot               Bot                @relation(fields: [botId], references: [id], onDelete: Cascade)
+  conversation      Conversation?      @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+}
+
+model ToolExecutionLog {
+  id             String              @id @default(cuid())
+  tenantId       String?
+  botId          String
+  conversationId String?
+  toolName       String
+  status         ToolExecutionStatus
+  inputPreview   String?
+  outputPreview  String?
+  errorMessage   String?
+  createdAt      DateTime            @default(now())
+
+  tenant         Tenant?             @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  bot            Bot                 @relation(fields: [botId], references: [id], onDelete: Cascade)
+  conversation   Conversation?       @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([botId, createdAt])
+}

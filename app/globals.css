@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: oklch(0.15 0.02 255);
+  --color-foreground: oklch(0.98 0.01 255);
+  --color-card: oklch(0.19 0.02 255);
+  --color-card-foreground: oklch(0.98 0.01 255);
+  --color-popover: oklch(0.18 0.02 255);
+  --color-popover-foreground: oklch(0.98 0.01 255);
+  --color-primary: oklch(0.68 0.18 252);
+  --color-primary-foreground: oklch(0.99 0.01 255);
+  --color-secondary: oklch(0.27 0.03 255);
+  --color-secondary-foreground: oklch(0.98 0.01 255);
+  --color-muted: oklch(0.24 0.02 255);
+  --color-muted-foreground: oklch(0.78 0.02 255);
+  --color-accent: oklch(0.3 0.06 215);
+  --color-accent-foreground: oklch(0.99 0.01 255);
+  --color-destructive: oklch(0.62 0.22 24);
+  --color-destructive-foreground: oklch(0.98 0.01 255);
+  --color-border: oklch(0.32 0.02 255);
+  --color-input: oklch(0.26 0.02 255);
+  --color-ring: oklch(0.68 0.18 252);
+  --radius: 1rem;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 28%),
+    radial-gradient(circle at top right, rgba(59, 130, 246, 0.16), transparent 24%),
+    radial-gradient(circle at bottom, rgba(14, 165, 233, 0.1), transparent 35%),
+    linear-gradient(180deg, #08101f 0%, #0d1528 45%, #090d18 100%);
+  color: var(--color-foreground);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+}
